@@ -91,16 +91,16 @@
 
     <section>
       <p class="key">Route 53 routed you to the failover page</p>
-      <p class="note">The primary environment is shut down to save cost</p>
+      <p>The primary environment is shut down to save cost</p>
     </section>
 
     <section>
       <p class="key">You can deploy the primary environment yourself</p>
-      <p class="note">Enter the passcode to start the Terraform job. Deployment takes about 10 minutes. The environment is shut down automatically every day at 22:00 UTC</p>
+      <p>Enter the passcode to start the Terraform job. The environment is shut down automatically every day at 22:00 UTC</p>
       <form id="wake-form" class="control" autocomplete="off" data-url="${infra_control_url}">
         <label for="wake-passcode" class="visually-hidden">Passcode</label>
         <input id="wake-passcode" name="passcode" type="password" placeholder="Passcode" required maxlength="200">
-        <button id="wake-button" type="submit">Deploy primary environment</button>
+        <button id="wake-button" type="submit">Deploy</button>
       </form>
       <p id="wake-result" class="result" role="status" aria-live="polite"></p>
     </section>
