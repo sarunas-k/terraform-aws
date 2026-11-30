@@ -81,10 +81,9 @@ Page to show visual diagram of the infrastructure. Primary app runs on EC2 insta
 
 Run the script again. Initiate ASG rollout restart or redeploy.
 
-The SSM parameter `/app/image-tag` belongs to `infra/`, so the daily destroy deletes it and the next
-deploy recreates it from `asg_image_tag_initial`. Changing only the SSM value is lost at the next
-destroy. Creating the parameter by hand while `infra/` is down makes the next deploy fail with
-`ParameterAlreadyExists`.
+```sh
+src/build-and-push.sh
+```
 
 ## Future improvements
 
