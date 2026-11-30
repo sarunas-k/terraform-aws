@@ -1,118 +1,89 @@
 # Portfolio project - AWS infrastructure managed by Terraform
-App runs behind a load balancer with a failover page on CloudFront. The primary environment is deployed and shut down on demand from GitHub Actions.
+Page to show visual diagram of the infrastructure. Primary app runs on EC2 instances behind load balancer, secondary (failover) is served from CloudFront.
 
-## How it works
+## Content
 
-- Primary DNS record points to the load balancer of the primary environment, the secondary record to the failover page on CloudFront
-- The primary environment is created on demand and destroyed every day at 22:00 UTC to save cost. While it is down, DNS serves the failover page
-- Deploy and shut-down buttons on the pages start the Terraform pipelines through the [infra-control Lambda](terraform/persistent/content/lambda-infra-control/README.md)
+- Primary environment (primary DNS record) points to application load balancer. Secondary environment (failover DNS record) points to the page on CloudFront.
+- Primary environment is shut off by default to save cost on my AWS account. Anyone can start it temporarily on demand.
+- Deploy/Shut-down buttons on webpage UI call "infra-control" Lambda which in turn start the GitHub Actions pipelines.
 
-## Project structure
+## Directory structure
 
 ```
 .
-├── .github/workflows/  # Plan, apply and destroy
-├── src/                # Primary application source and Dockerfile
+├── .github/workflows/
+├── src/ # Source of primary application
 └── terraform/
-    ├── bootstrap/      # Terraform root: remote state S3 bucket
-    ├── infra/          # Terraform root: primary environment
-    └── persistent/     # Terraform root: resources kept when the primary environment is shut down
+    ├── bootstrap/ # tf root: bucket which stores state
+    ├── infra/ # tf root: primary separate root to create/shutoff on-demand
+    └── persistent/ # tf root: always deployed resources
 ```
 
-See [infra/](terraform/infra/README.md) and [persistent/](terraform/persistent/README.md) for details.
+## GH Actions pipelines
 
-## Pipelines
+| Workflow | Trigger |
+|---|---|
+| terraform-plan | PR on `terraform/infra/**` |
+| terraform-apply | push to main branch on `terraform/infra/**` or manual dispatch |
+| terraform-destroy | manual dispatch with input or by API |
 
-| Workflow | Trigger | Root |
-|---|---|---|
-| `terraform-plan` | pull request changing `terraform/infra/**` | `infra/` |
-| `terraform-apply` | push to `main` changing `terraform/infra/**`, or dispatch | `infra/` |
-| `terraform-destroy` | dispatch with input `confirm` = `destroy` | `infra/` |
+## Deployment steps
 
-- `bootstrap/` and `persistent/` are applied by hand
 
-## GitHub repository secrets and variables
-
-| Type | Name | Value |
-|---|---|---|
-| Secret | `AWS_TF_PLAN_ROLE_ARN` | output `github_actions_plan_role_arn` |
-| Secret | `AWS_TF_APPLY_ROLE_ARN` | output `github_actions_apply_role_arn` |
-
-```sh
-gh secret set AWS_TF_PLAN_ROLE_ARN --repo sarunas-k/terraform-aws-1 \
-  --body "<github_actions_plan_role_arn>"
-gh secret set AWS_TF_APPLY_ROLE_ARN --repo sarunas-k/terraform-aws-1 \
-  --body "<github_actions_apply_role_arn>"
-```
-
-## Getting started
-
-Run these in order. Each `apply` is done by hand after reading the plan.
-
-1. **Bootstrap**: remote state bucket and state roles
+1. Create remote state bucket and state roles
 
    ```sh
-   terraform -chdir=terraform/bootstrap apply
+   cd terraform/bootstrap
+   terraform apply
    ```
 
-2. **Persistent, part 1**: create the Lambda ECR repository first, so the image can be pushed
+2. Create ECR repository for Lambda so the Lambda function docker image can be pushed
 
    ```sh
-   terraform -chdir=terraform/persistent apply -target=module.infra_control_ecr
+   cd terraform/persistent
+   terraform apply -target=module.infra_control_ecr
    ```
 
-3. **Build and push the Lambda image**, writes the tag to SSM `/infra-control/image-tag`
+3. Build and push Lambda image
 
    ```sh
    terraform/persistent/content/lambda-infra-control/build-and-push.sh
    ```
 
-4. **Persistent, part 2**
+4. Create all persistent infrastructure
 
    ```sh
-   terraform -chdir=terraform/persistent apply
+   cd terraform/persistent
+   terraform apply
    ```
 
-5. **Set the secret value**, not stored in Terraform state
+5. Create AWS Secrets Manager secret value for Lambda > GitHub connection.
 
-   ```sh
-   aws secretsmanager put-secret-value --secret-id infra-control \
-     --secret-string '{"github_token": "<GITHUB_TOKEN>", "passcode": "<PASSCODE>"}'
-   ```
+      | Secret ID | Value (json string) |
+      |---|---|
+      | infra-control | {"github_token": "<GITHUB_TOKEN>", "passcode": "<PASSCODE>"} |
 
-6. **Set the GitHub repository secrets**, see [above](#github-repository-secrets-and-variables)
+6. Set GH repository secrets
+      | Name | Value |
+      |---|---|
+      | AWS_TF_PLAN_ROLE_ARN | Amazon Resource Name of role for GH Actions terraform plan (terraform output var "github_actions_plan_role_arn") |
+      | AWS_TF_APPLY_ROLE_ARN | Amazon Resource Name of role for GH Actions terraform apply (terraform output var "github_actions_apply_role_arn") |
 
-7. **Set the Lambda URL for the app button**, in `terraform/infra/terraform.tfvars`
+7. Set Lambda function URL. Use output of Terraform "infra_control_url" from persistent root to fill "infra_control_url" variable in on-demand root `terraform/infra/terraform.tfvars`.
 
-   ```sh
-   terraform -chdir=terraform/persistent output -raw infra_control_url
-   ```
-
-   ```hcl
-   infra_control_url = "<output above>"
-   ```
-
-8. **Build and push the app image**, writes the tag to SSM `/app/image-tag`
+8. Build and push primary app image
 
    ```sh
    src/build-and-push.sh
    ```
 
-## Releasing a new app image
+## Update docker image for primary app
 
-Run the script again. The tag is a hash of the source files, so unchanged code is not pushed again.
+Run the script again. Initiate ASG rollout restart or redeploy.
 
 ```sh
 src/build-and-push.sh
 ```
-
-The SSM parameter `/app/image-tag` is created by `persistent/`, so it survives the daily destroy.
-Instances read it when they start, so a new tag runs at the next deploy. To roll it out to a running
-environment, start an instance refresh on the Auto Scaling group.
-
-## Rotating the GitHub token or the passcode
-
-Repeat step 5 of [Getting started](#getting-started). The Lambda caches the secret for up to 5 minutes.
 
 ## Future improvements
 

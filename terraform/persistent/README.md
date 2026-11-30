@@ -1,44 +1,42 @@
 # Persistent infrastructure root module
-Resources kept when the primary environment (`infra/`) is shut down:
-- Route 53 zone
-- Route 53 secondary record
+Always deployed resources:
+- Route 53 zone and secondary record
 - TLS certificates
 - Container registry
 - Failover page in S3 bucket
-- Lambda for remote primary infrastructure control
+- Lambda function to control primary infrastructure deployments
 
-Applied manually, not by the pipelines.
 
 ## Structure
 
 ```
 .
-├── dns.tf                    # Route 53 zone, ACM certificates
-├── ecr.tf                    # Container registry
-├── failover-site.tf          # Failover site and Route 53 secondary record
+├── dns.tf
+├── ecr.tf
+├── failover-site.tf
 ├── github-oidc.tf
-├── infra-control.tf          # Lambda for remote infrastructure control
+├── infra-control.tf # Lambda function "infra-control"
 ├── content/
-│   └── lambda-infra-control/ # Lambda container image source code
+│   └── lambda-infra-control/ # Lambda function source for docker image
 ├── templates/
-│   └── failover/             # Failover page template
+│   └── failover/ # HTML
 └── modules/
     ├── elastic-container-registry/
     └── static-website/
 ```
 
-## Outputs
+## Output variables
 
-| Output | Used for |
+| Variable | Usage |
 |---|---|
-| `name_servers` | set at the domain registrar |
-| `github_actions_plan_role_arn` | GitHub secret `AWS_TF_PLAN_ROLE_ARN` |
-| `github_actions_apply_role_arn` | GitHub secret `AWS_TF_APPLY_ROLE_ARN` |
-| `infra_control_url` | `infra_control_url` in `infra/terraform.tfvars` |
+| name_servers | to be set in domain provider |
+| github_actions_plan_role_arn | GH secret `AWS_TF_PLAN_ROLE_ARN` |
+| github_actions_apply_role_arn | GH secret `AWS_TF_APPLY_ROLE_ARN` |
+| infra_control_url | to be set in `infra/terraform.tfvars` |
 
-## Usage
+## Deploment steps
 
-Backend is the S3 bucket. State file key `dns/terraform.tfstate`.
+Backend is "dns/terraform.tfstate" in S3 bucket.
 
 ```sh
 terraform init
