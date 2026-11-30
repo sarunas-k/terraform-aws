@@ -112,13 +112,13 @@
 
     <section>
       <p class="key">Route 53 routed you to the primary environment</p>
-      <p class="note">This response was served from availability zone <strong class="az-name">{{ availability_zone }}</strong></p>
+      <p>This response was served from availability zone <strong>{{ availability_zone }}</strong></p>
     </section>
 
     {% if infra_control_url %}
     <section>
       <p class="key">You can shut down the primary environment yourself</p>
-      <p class="note">Enter the passcode to start the Terraform destroy job. The environment is shut down automatically every day at 22:00 UTC</p>
+      <p>Enter the passcode to start the Terraform destroy job. The environment is shut down automatically every day at 22:00 UTC</p>
       <form id="destroy-form" class="control" autocomplete="off" data-url="{{ infra_control_url }}">
         <label for="destroy-passcode" class="visually-hidden">Passcode</label>
         <input id="destroy-passcode" name="passcode" type="password" placeholder="Passcode" required maxlength="200">

@@ -15,13 +15,12 @@ REGISTRY="${ACCOUNT_ID}.dkr.ecr.${REGION}.amazonaws.com"
 IMAGE="${REGISTRY}/${REPOSITORY}"
 
 if ! aws ecr describe-repositories --region "${REGION}" --repository-names "${REPOSITORY}" > /dev/null 2>&1; then
-  echo "ECR repository ${REPOSITORY} does not exist. Apply terraform/persistent first."
+  echo "ECR repository ${REPOSITORY} does not exist"
   exit 1
 fi
 
-# Created by terraform/persistent. Writing it first would make that apply fail
 if ! aws ssm get-parameter --region "${REGION}" --name "${TAG_PARAMETER}" > /dev/null 2>&1; then
-  echo "SSM parameter ${TAG_PARAMETER} does not exist. Apply terraform/persistent first."
+  echo "SSM parameter ${TAG_PARAMETER} does not exist"
   exit 1
 fi
 
@@ -51,4 +50,3 @@ aws ssm put-parameter --region "${REGION}" --name "${TAG_PARAMETER}" \
 
 echo
 echo "Done. SSM ${TAG_PARAMETER} = ${TAG}"
-echo "The next deploy of infra/ runs this image."
