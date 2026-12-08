@@ -1,11 +1,14 @@
-# Portfolio project - AWS infrastructure managed by Terraform
-Page to show visual diagram of the infrastructure. Primary app runs on EC2 instances behind load balancer, secondary (failover) is served from CloudFront.
+# Highly available containerized service on AWS with Terraform
+Primary traffic goes to EC2 instances behind an Application Load Balancer with Route 53 failover to a static CloudFront page. The primary environment is off by default to keep costs low. Anyone can start or shut it down from the web UI. Buttons call "infra-control" Lambda which triggers GitHub Actions pipelines.
 
-## Content
+## AWS services used
 
-- Primary environment (primary DNS record) points to application load balancer. Secondary environment (failover DNS record) points to the page on CloudFront.
-- Primary environment is shut off by default to save cost on my AWS account. Anyone can start it temporarily on demand.
-- Deploy/Shut-down buttons on webpage UI call "infra-control" Lambda which in turn start the GitHub Actions pipelines.
+| Category | Services |
+|---|---|
+| Compute and networking | EC2 Auto Scaling, Application Load Balancer, VPC with endpoints, CloudFront, Route 53 |
+| Automation | Lambda, EventBridge Scheduler, ECR |
+| Security | IAM with GitHub OIDC, Secrets Manager, ACM |
+| Storage and operations | S3, SSM Parameter Store, CloudWatch Logs |
 
 ## Directory structure
 
@@ -14,10 +17,12 @@ Page to show visual diagram of the infrastructure. Primary app runs on EC2 insta
 ├── .github/workflows/
 ├── src/ # Source of primary application
 └── terraform/
-    ├── bootstrap/ # tf root: bucket which stores state
-    ├── infra/ # tf root: primary separate root to create/shutoff on-demand
-    └── persistent/ # tf root: always deployed resources
+    ├── bootstrap/   # Remote state bucket
+    ├── persistent/  # Long lived resources
+    └── infra/       # On-demand primary environment
 ```
+
+The configuration is split into separate Terraform states so the primary environment can be created and destroyed without touching the long lived resources.
 
 ## GH Actions pipelines
 
@@ -69,7 +74,7 @@ Page to show visual diagram of the infrastructure. Primary app runs on EC2 insta
       | AWS_TF_PLAN_ROLE_ARN | Amazon Resource Name of role for GH Actions terraform plan (terraform output var "github_actions_plan_role_arn") |
       | AWS_TF_APPLY_ROLE_ARN | Amazon Resource Name of role for GH Actions terraform apply (terraform output var "github_actions_apply_role_arn") |
 
-7. Set Lambda function URL. Use output of Terraform "infra_control_url" from persistent root to fill "infra_control_url" variable in on-demand root `terraform/infra/terraform.tfvars`.
+7. Set Lambda function URL. Use output of Terraform "infra_control_url" from `terraform/persistent` to fill "infra_control_url" variable in `terraform/infra/terraform.tfvars`.
 
 8. Build and push primary app image
 
