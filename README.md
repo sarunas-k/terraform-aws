@@ -5,12 +5,12 @@ Primary traffic goes to EC2 instances behind an Application Load Balancer with R
 
 ## Goals
 
-Portfolio project built for hands-on practice and to showcase my skills in:
+Portfolio project built for hands on practice and to showcase my skills in:
 
-- Infrastructure as code with Terraform, split into separate states
-- CI/CD with GitHub Actions authenticating to AWS through OIDC
-- DNS failover between a load-balanced application and a static page
-- Cost control with an off-by-default primary environment and an automatic daily shutdown
+- Infrastructure as code with Terraform
+- GitHub Actions CI/CD with authentication to AWS through OIDC
+- DNS failover between load-balanced application and a static page
+- Cost control with shutdown by default primary environment and daily auto-shutdown
 
 ## AWS services used
 
