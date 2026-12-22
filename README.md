@@ -1,6 +1,17 @@
 # Highly available containerized service on AWS with Terraform
 Primary traffic goes to EC2 instances behind an Application Load Balancer with Route 53 failover to a static CloudFront page. The primary environment is off by default to keep costs low. Anyone can start or shut it down from the web UI. Buttons call "infra-control" Lambda which triggers GitHub Actions pipelines.
 
+![Architecture diagram: Route 53 fails over from the ALB and EC2 Auto Scaling group to a CloudFront page backed by S3](terraform/architecture.png)
+
+## Goals
+
+Portfolio project built for hands-on practice and to showcase my skills in:
+
+- Infrastructure as code with Terraform, split into separate states
+- CI/CD with GitHub Actions authenticating to AWS through OIDC
+- DNS failover between a load-balanced application and a static page
+- Cost control with an off-by-default primary environment and an automatic daily shutdown
+
 ## AWS services used
 
 | Category | Services |
@@ -10,7 +21,9 @@ Primary traffic goes to EC2 instances behind an Application Load Balancer with R
 | Security | IAM with GitHub OIDC, Secrets Manager, ACM |
 | Storage and operations | S3, SSM Parameter Store, CloudWatch Logs |
 
-## Directory structure
+## How it works
+
+### Directory structure
 
 ```
 .
@@ -24,7 +37,7 @@ Primary traffic goes to EC2 instances behind an Application Load Balancer with R
 
 The configuration is split into separate Terraform states so the primary environment can be created and destroyed without touching the long lived resources.
 
-## GH Actions pipelines
+### GH Actions pipelines
 
 | Workflow | Trigger |
 |---|---|
@@ -32,7 +45,7 @@ The configuration is split into separate Terraform states so the primary environ
 | terraform-apply | push to main branch on `terraform/infra/**` or manual dispatch |
 | terraform-destroy | manual dispatch with input or by API |
 
-## Deployment steps
+## Deployment
 
 
 1. Create remote state bucket and state roles
@@ -82,7 +95,7 @@ The configuration is split into separate Terraform states so the primary environ
    src/build-and-push.sh
    ```
 
-## Update docker image for primary app
+### Update docker image for primary app
 
 Run the script again. Initiate ASG rollout restart or redeploy.
 
