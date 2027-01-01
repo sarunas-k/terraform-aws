@@ -44,7 +44,7 @@ def decide_wake(apply_runs, destroy_runs, now, cooldown_seconds):
                         f"A deployment ran recently. Please wait about {minutes(wait)} min.",
                         retry_after=wait)
     return Decision(True, 202, "started",
-                    "Deployment started. It takes about 10 minutes, then reload this page.")
+                    "Deployment started. Reload this page once it finishes.")
 
 
 def decide_destroy(destroy_runs, now, cooldown_seconds):

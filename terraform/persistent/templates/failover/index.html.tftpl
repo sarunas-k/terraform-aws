@@ -6,36 +6,37 @@
   <title>Route 53 failover page</title>
   <style>
     :root {
-      color-scheme: light dark;
-      --bg: #ffffff; --fg: #16191f; --sub: #545b64; --card: #f7f8fa; --line: #aab7b8;
-      --accent: #007cbd; --mute: #7d8791; --off-fill: #eceef0;
-      --purple: #8c4fff; --green: #4f7a0a; --red: #c8203a;
-    }
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --bg: #0f1419; --fg: #e8eaed; --sub: #a0a8b0; --card: #1a212a; --line: #3a4550;
-        --accent: #4db3e6; --mute: #8a949e; --off-fill: #232a31;
-        --purple: #a98bff; --green: #9bc53d; --red: #ff6b81;
-      }
+      color-scheme: dark;
+      --bg: #101010; --fg: #e0e0e0; --sub: #a8a8a8; --card: #1a212a; --line: #3a4550;
+      --accent: #4db3e6; --mute: #8a949e; --off-fill: #232a31;
+      --purple: #a98bff; --green: #9bc53d; --red: #ff6b81;
     }
     * { box-sizing: border-box; }
-    body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; line-height: 1.5; }
+    body { margin: 0; background: var(--bg); color: var(--fg); font-family: ui-monospace, Menlo, Consolas, "DejaVu Sans Mono", monospace; line-height: 1.6; }
     main { max-width: 1240px; margin: 0 auto; padding: 32px 16px 48px; }
-    .intro { max-width: 40rem; margin: 0 auto; padding: 24px 0 8px; text-align: center; }
-    h1 { font-size: 3rem; line-height: 1.1; margin: 0 0 32px; }
-    .intro section { margin: 0 0 40px; }
-    .intro p { margin: 0 0 12px; }
-    .key { font-size: 1.35rem; line-height: 1.4; }
-    .note { color: var(--sub); text-wrap: balance; }
-    .scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+    .intro { width: fit-content; max-width: 100%; margin: 0 auto; padding: 24px 0 8px; }
+    h1 { font-size: 1rem; margin: 0; }
+    .intro p { margin: 0 0 24px; }
+    .facts { margin: 0 0 24px; border-collapse: collapse; }
+    .facts th { padding: 0 3ch 0 0; color: var(--sub); font-weight: 400; text-align: left; vertical-align: top; }
+    .facts td { padding: 0; }
+    .scroll { overflow-x: auto; border: 1px solid var(--line); background: var(--bg); }
 
-    .control { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 0 0 12px; }
+    .control { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 1ch; margin: 0 0 12px; }
+    .control input, .control button { font: inherit; color: inherit; background: none; border: 0; border-radius: 0; padding: 0; }
+    .control input { width: 18ch; border-bottom: 1px solid var(--mute); }
+    .control button { margin-left: 1ch; cursor: pointer; }
+    .control button::before { content: "[ "; }
+    .control button::after { content: " ]"; }
+    .control button:hover:enabled, .control button:focus-visible { background: var(--fg); color: var(--bg); }
+    .control button:disabled { color: var(--mute); cursor: default; }
+    .hint { color: var(--sub); }
+    .bubble { display: inline-block; width: 1.5em; line-height: 1.5em; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; text-align: center; }
     .result { min-height: 1.5em; }
     .result[data-kind="ok"] { color: var(--green); }
     .result[data-kind="error"] { color: var(--red); }
     .result a { color: var(--accent); }
-    .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-    svg { display: block; width: 100%; min-width: 900px; height: auto; }
+    svg { display: block; width: 100%; min-width: 900px; height: auto; font-family: system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
 
     /* SVG theme classes */
     .zone { fill: none; stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 6 4; }
@@ -88,19 +89,22 @@
   <div class="intro">
     <h1>Hi from AWS</h1>
 
-    <section>
-      <p class="key">Route 53 routed you to the failover page</p>
-    </section>
+    <p>Route 53 routed you to the failover page</p>
 
-    <section>
-      <p class="key">You can deploy the primary environment yourself</p>
-      <form id="wake-form" class="control" autocomplete="off" data-url="${infra_control_url}">
-        <label for="wake-passcode" class="visually-hidden">Passcode</label>
-        <input id="wake-passcode" name="passcode" type="password" placeholder="Passcode" required maxlength="200">
-        <button id="wake-button" type="submit">Deploy</button>
-      </form>
-      <p id="wake-result" class="result" role="status" aria-live="polite"></p>
-    </section>
+    <table class="facts">
+      <tr><th scope="row">Served by</th><td>CloudFront and S3</td></tr>
+      <tr><th scope="row">Primary environment</th><td>Off</td></tr>
+      <tr><th scope="row">Shutdown schedule</th><td>Daily at 22:00 UTC</td></tr>
+    </table>
+
+    <form id="wake-form" class="control" autocomplete="off" data-url="${infra_control_url}">
+      <label for="wake-passcode">Passcode:</label>
+      <input id="wake-passcode" name="passcode" type="password" required maxlength="200">
+      <button id="wake-button" type="submit">Deploy</button>
+    </form>
+    <p class="hint">Starts environment in about 4 min</p>
+    <p id="wake-result" class="result" role="status" aria-live="polite"></p>
+    <p>Follow <span class="bubble">1</span> to <span class="bubble">6</span> to read the diagram</p>
   </div>
 
   <div class="scroll">
@@ -114,8 +118,8 @@
     </defs>
 
     <!-- ===== Legend ===== -->
-    <g transform="translate(-292 11)">
-    <rect class="card" x="600" y="6" width="584" height="36" rx="8"/>
+    <g transform="translate(-237 11)">
+    <rect class="card" x="600" y="6" width="474" height="36" rx="8"/>
     <text class="gh" x="614" y="24" style="dominant-baseline:central">Legend</text>
     <path class="req" d="M684 24 H728" marker-end="url(#a-acc)"/>
     <text class="lbl-l" x="738" y="24" style="dominant-baseline:central">Request</text>
@@ -123,9 +127,6 @@
     <text class="lbl-l" x="864" y="24" style="dominant-baseline:central">Response</text>
     <path class="ref" d="M944 24 H988" marker-end="url(#a-mute)"/>
     <text class="lbl-l" x="998" y="24" style="dominant-baseline:central">Association</text>
-    <circle class="badge" cx="1094" cy="24" r="12"/>
-    <text class="badge-t" x="1094" y="24" >n</text>
-    <text class="lbl-l" x="1114" y="24" style="dominant-baseline:central">Step order</text>
     </g>
 
     <g transform="translate(0 20)">
