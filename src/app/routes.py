@@ -20,6 +20,7 @@ def index(request: Request):
         request,
         "index.html",
         {
+            "instance_id": request.app.state.instance_id,
             "availability_zone": request.app.state.availability_zone,
             "infra_control_url": INFRA_CONTROL_URL,
         },
