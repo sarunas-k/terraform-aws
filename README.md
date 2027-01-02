@@ -1,6 +1,8 @@
 # Highly available service on AWS with Terraform
 Primary traffic goes to EC2 instances behind an Application Load Balancer with Route 53 failover to a static CloudFront page. The primary environment is off by default to keep costs low. Anyone can start or shut it down from the web UI. Buttons call "infra-control" Lambda which triggers GitHub Actions pipelines.
 
+![Deploy flow: you press the Deploy button on the failover page, AWS Lambda starts GitHub Actions, which creates the EC2 servers that run the website](terraform/deploy-flow.svg)
+
 ![Architecture diagram: Route 53 fails over from the ALB and EC2 Auto Scaling group to a CloudFront page backed by S3](terraform/architecture.png)
 
 ## Goals
